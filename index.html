@@ -1,6 +1,5 @@
-
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,7 +17,7 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: #050519;
-  font-family: "Noto Sans Devanagari", system-ui, sans-serif;
+  font-family: system-ui, sans-serif;
   color: white;
 }
 
@@ -144,7 +143,6 @@ button {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-
 </style>
 </head>
 
@@ -181,7 +179,7 @@ const FROM = (qs.get("from") || "").trim().slice(0, 30);
 const TEST = Math.max(0, Math.min(3600, parseInt(qs.get("t") || "0", 10) || 0));
 
 if (NAME) {
-  $("hello").textContent = "A Special Gift For " + NAME + " 🎁";
+  $("hello").textContent = "Greetings " + NAME + " 🎁";
 }
 
 if (FROM) {
@@ -822,6 +820,7 @@ $("go").onclick = () => {
   $("start").style.display = "none";
 
   initAudio();
+  keepAwake();
 
   if (TEST > 0) {
     target = Date.now() + TEST * 1000;
@@ -829,30 +828,29 @@ $("go").onclick = () => {
 
   mode = "wait";
 
-  // Already past New Year? Start celebration.
   if (Date.now() >= target) {
     startShow();
   }
 };
 
-/* SHARE BUTTON */
+/* NEW SHAREABLE LOGIC */
 
 $("share").onclick = async () => {
-  const f = prompt("Write the name of the person you want to wish:");
+  const recipient = prompt("Write the name of the person you want to wish:");
 
-  if (!f || !f.trim()) return;
+  if (!recipient || !recipient.trim()) return;
 
-  const recipient = f.trim().slice(0, 30);
+  const targetName = recipient.trim().slice(0, 30);
 
   let url = location.origin + location.pathname +
-    "?to=" + encodeURIComponent(recipient);
+    "?to=" + encodeURIComponent(targetName);
 
   if (NAME) {
     url += "&from=" + encodeURIComponent(NAME);
   }
 
   const text =
-    "Happy New Year 2027, " + recipient + "! 🎆❤️\n\n" +
+    "Happy New Year 2027, " + targetName + "! 🎆❤️\n\n" +
     "I have a special New Year's surprise for you!\n\n" +
     "Open this link and enjoy your celebration:\n" + url;
 
@@ -860,10 +858,14 @@ $("share").onclick = async () => {
     try {
       await navigator.share({
         title: "Happy New Year 2027",
-        text: text
+        text: text,
+        url: url
       });
     } catch (e) {
-      // User cancelled or sharing was unavailable.
+      window.open(
+        "https://wa.me/?text=" + encodeURIComponent(text),
+        "_blank"
+      );
     }
   } else {
     window.open(

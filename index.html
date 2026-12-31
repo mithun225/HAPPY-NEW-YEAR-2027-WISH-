@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050519">
 <title>Happy New Year 2027 🎆</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
 
 <style>
 * {
@@ -17,7 +18,7 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: #050519;
-  font-family: system-ui, sans-serif;
+  font-family: 'Cinzel', serif;
   color: white;
 }
 
@@ -28,28 +29,6 @@ canvas {
   height: 100%;
 }
 
-#copy-btn {
-  position: fixed;
-  top: 15px;
-  right: 15px;
-  z-index: 100;
-  padding: 10px 16px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 20px;
-  color: white;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  backdrop-filter: blur(5px);
-  transition: background 0.2s;
-}
-
-#copy-btn:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
-
 #timer {
   position: fixed;
   top: 16px;
@@ -57,8 +36,10 @@ canvas {
   right: 0;
   text-align: center;
   color: #ffd700;
-  font-size: clamp(14px, 4vw, 25px);
+  font-size: clamp(16px, 5vw, 30px);
   z-index: 2;
+  font-weight: 900;
+  text-shadow: 0 0 10px rgba(0,0,0,0.8);
 }
 
 #big {
@@ -67,7 +48,7 @@ canvas {
   display: none;
   align-items: center;
   justify-content: center;
-  font-size: min(55vw, 50vh);
+  font-size: min(60vw, 55vh);
   font-weight: 900;
   color: white;
   z-index: 2;
@@ -77,7 +58,7 @@ canvas {
 
 @keyframes pop {
   0% { transform: scale(.4); opacity: 0; }
-  30% { transform: scale(1.15); opacity: 1; }
+  35% { transform: scale(1.18); opacity: 1; }
   100% { transform: scale(1); opacity: .95; }
 }
 
@@ -92,7 +73,7 @@ canvas {
   transition: opacity 2s;
   padding: 0 18px;
   pointer-events: none;
-  font-size: clamp(16px, 4.5vw, 27px);
+  font-size: clamp(18px, 4.8vw, 30px);
   line-height: 1.5;
   text-shadow: 0 0 12px #000;
 }
@@ -101,7 +82,7 @@ canvas {
   display: block;
   margin-top: 12px;
   color: #ffd700;
-  font-size: .75em;
+  font-size: .65em;
 }
 
 #share {
@@ -111,15 +92,16 @@ canvas {
   transform: translateX(-50%);
   z-index: 3;
   display: none;
-  padding: 13px 24px;
+  padding: 14px 28px;
   border: 0;
   border-radius: 30px;
-  font-size: 17px;
+  font-size: 18px;
   font-family: inherit;
   background: linear-gradient(90deg, #ffd700, #ff9a2e);
   color: #222;
   font-weight: 800;
   white-space: nowrap;
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
 }
 
 #start {
@@ -136,29 +118,29 @@ canvas {
 }
 
 #start h1 {
-  font-size: clamp(25px, 7vw, 42px);
+  font-size: clamp(30px, 8vw, 50px);
   margin: 0 0 12px;
   color: #ffd700;
   text-shadow: 0 0 20px #ff69b4;
 }
 
 #start p {
-  font-size: clamp(15px, 4.2vw, 20px);
+  font-size: clamp(16px, 4.5vw, 22px);
   margin: 0 0 30px;
   opacity: .9;
   line-height: 1.5;
 }
 
 #go {
-  padding: 16px 38px;
-  font-size: 21px;
+  padding: 16px 40px;
+  font-size: 22px;
   border: 0;
   border-radius: 40px;
   background: linear-gradient(90deg, #ff3b1f, #ff9a2e);
   color: white;
   font-weight: 800;
   font-family: inherit;
-  box-shadow: 0 0 25px #ff692e66;
+  box-shadow: 0 0 25px rgba(255, 59, 31, 0.5);
 }
 
 button {
@@ -169,8 +151,6 @@ button {
 </head>
 
 <body>
-
-<button id="copy-btn">📋 Copy Code</button>
 
 <canvas id="c"></canvas>
 
@@ -223,18 +203,17 @@ function resize() {
 
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-  SIZE = Math.min(W / 5.5, H / 7.5);
+  SIZE = Math.min(W / 4.5, H / 6.5);
 }
 
 resize();
 
 const palette = [
   "#ffd700",
-  "#ff69b4",
-  "#00dcff",
   "#ffffff",
-  "#ff8c00",
-  "#7CFF6B"
+  "#00dcff",
+  "#ff9a2e",
+  "#ff69b4"
 ];
 
 const pick = () => palette[Math.floor(Math.random() * palette.length)];
@@ -253,8 +232,9 @@ let rockets = [];
 let sparks = [];
 let lanterns = [];
 let stars = [];
+let lineBounds = [];
 
-for (let i = 0; i < 90; i++) {
+for (let i = 0; i < 110; i++) {
   stars.push({
     x: Math.random(),
     y: Math.random(),
@@ -290,41 +270,31 @@ function initAudio() {
     musicGain.gain.value = 0;
     musicGain.connect(master);
 
-    noiseBuf = AC.createBuffer(
-      1,
-      AC.sampleRate,
-      AC.sampleRate
-    );
-
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
     const d = noiseBuf.getChannelData(0);
-
     for (let i = 0; i < d.length; i++) {
       d[i] = Math.random() * 2 - 1;
     }
 
     AC.resume();
-
   } catch (e) {
     AC = null;
   }
 }
 
 function boom(v = 1) {
-  if (!AC || !master) return;
+  if (!AC || !master || document.hidden) return;
 
   const now = AC.currentTime;
-
   const n = AC.createBufferSource();
   n.buffer = noiseBuf;
 
   const f = AC.createBiquadFilter();
   f.type = "lowpass";
-
   f.frequency.setValueAtTime(1000, now);
   f.frequency.exponentialRampToValueAtTime(80, now + 0.5);
 
   const g = AC.createGain();
-
   g.gain.setValueAtTime(0.4 * v, now);
   g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
 
@@ -337,7 +307,7 @@ function boom(v = 1) {
 }
 
 function tone(freq, time, dur, type, vol, dest) {
-  if (!AC) return;
+  if (!AC || document.hidden) return;
 
   const o = AC.createOscillator();
   const g = AC.createGain();
@@ -350,14 +320,14 @@ function tone(freq, time, dur, type, vol, dest) {
   g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
 
   o.connect(g);
-  o.connect(dest || musicGain);
+  g.connect(dest || musicGain);
 
   o.start(time);
   o.stop(time + dur + 0.05);
 }
 
 function beep(f) {
-  if (AC) {
+  if (AC && !document.hidden) {
     tone(f, AC.currentTime, 0.12, "square", 0.12, master);
   }
 }
@@ -387,18 +357,15 @@ function playStep(n, time) {
 }
 
 function startMusic() {
-  if (!AC || musicOn) return;
+  if (!AC || musicOn || document.hidden) return;
 
   musicOn = true;
   nextT = AC.currentTime + 0.1;
 
-  musicGain.gain.linearRampToValueAtTime(
-    0.5,
-    AC.currentTime + 3
-  );
+  musicGain.gain.linearRampToValueAtTime(0.5, AC.currentTime + 3);
 
   musicInterval = setInterval(() => {
-    if (!AC || AC.state !== "running") return;
+    if (!AC || AC.state !== "running" || document.hidden) return;
 
     while (nextT < AC.currentTime + 0.3) {
       playStep(stepN, nextT);
@@ -423,10 +390,8 @@ function stopMusic() {
 
 function buildDots() {
   const off = document.createElement("canvas");
-
   off.width = W;
   off.height = H;
-
   const o = off.getContext("2d");
 
   o.fillStyle = "#fff";
@@ -445,48 +410,55 @@ function buildDots() {
 
   const sizes = lines.map(([txt, k]) => {
     let s = SIZE * k;
-
-    o.font = "bold " + s + "px sans-serif";
-
+    o.font = "900 " + s + "px Cinzel, serif";
     while (o.measureText(txt).width > W * 0.92 && s > 10) {
       s -= 2;
-      o.font = "bold " + s + "px sans-serif";
+      o.font = "900 " + s + "px Cinzel, serif";
     }
-
     return s;
   });
 
-  const total = sizes.reduce((a, s) => a + s * 1.15, 0);
-
+  const total = sizes.reduce((a, s) => a + s * 1.2, 0);
   let y = H * 0.42 - total / 2;
+
+  lineBounds = [];
 
   lines.forEach(([txt], i) => {
     const s = sizes[i];
-
-    o.font = "bold " + s + "px sans-serif";
+    o.font = "900 " + s + "px Cinzel, serif";
     o.fillText(txt, W / 2, y + s * 0.575);
-
-    y += s * 1.15;
+    lineBounds.push({ top: y, bottom: y + s * 1.15 });
+    y += s * 1.2;
   });
 
   const data = o.getImageData(0, 0, W, H).data;
-
-  const step = Math.max(4, Math.round(SIZE / 16));
+  const step = Math.max(3, Math.round(SIZE / 18));
 
   dots = [];
+
+  const lineColors = ["#ffd700", "#ffffff", "#00dcff", "#ff9a2e"];
 
   for (let yy = 0; yy < H; yy += step) {
     for (let x = 0; x < W; x += step) {
       if (data[(yy * W + x) * 4 + 3] > 128) {
+        let lineIdx = 0;
+        for (let l = 0; l < lineBounds.length; l++) {
+          if (yy >= lineBounds[l].top && yy <= lineBounds[l].bottom) {
+            lineIdx = l;
+            break;
+          }
+        }
+
         dots.push({
           x: Math.random() * W,
           y: Math.random() * H,
           tx: x,
           ty: yy,
-          c: pick(),
-          delay: Math.random() * 1.8,
+          c: lineColors[lineIdx % lineColors.length],
+          delay: Math.random() * 1.5,
           ph: Math.random() * 6,
-          on: false
+          on: false,
+          lineIdx: lineIdx
         });
       }
     }
@@ -499,8 +471,8 @@ function launch(where = "free") {
   let tx, ty;
 
   if (where === "text") {
-    tx = W / 2 + (Math.random() - 0.5) * W * 0.7;
-    ty = H * 0.42 + (Math.random() - 0.5) * H * 0.3;
+    tx = W / 2 + (Math.random() - 0.5) * W * 0.6;
+    ty = H * 0.42 + (Math.random() - 0.5) * H * 0.4;
   } else {
     tx = W * 0.1 + Math.random() * W * 0.8;
     ty = H * (0.15 + Math.random() * 0.4);
@@ -524,7 +496,6 @@ function explode(x, y, c, c2) {
 
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-
     let s = power * (0.4 + Math.random() * 0.6);
 
     if (type === 1) s = power;
@@ -580,14 +551,12 @@ function drawLantern(l) {
   ctx.save();
   ctx.translate(x, y);
 
-  // Background glow
   const gl = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 2);
   gl.addColorStop(0, "rgba(255,140,40,0.5)");
   gl.addColorStop(1, "rgba(255,140,40,0)");
   ctx.fillStyle = gl;
   ctx.fillRect(-w * 2, -w * 2, w * 4, w * 4);
 
-  // Lantern Body
   const bg = ctx.createLinearGradient(-w, 0, w, 0);
   bg.addColorStop(0, "#d92b1b");
   bg.addColorStop(0.3, "#ff452b");
@@ -600,7 +569,6 @@ function drawLantern(l) {
   ctx.ellipse(0, 0, w, h/2, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Ribs (horizontal lines)
   ctx.strokeStyle = "rgba(100, 10, 5, 0.4)";
   ctx.lineWidth = 1.5;
   for (let i = -0.6; i <= 0.6; i += 0.3) {
@@ -610,12 +578,10 @@ function drawLantern(l) {
     ctx.stroke();
   }
 
-  // Top and Bottom Rims
   ctx.fillStyle = "#4a0b02";
   ctx.fillRect(-w*0.8, -h/2 - 4, w*1.6, 6);
   ctx.fillRect(-w*0.8, h/2 - 2, w*1.6, 6);
 
-  // Inner Flame Light
   const flameGrad = ctx.createRadialGradient(0, h/4, 0, 0, h/4, w/2);
   flameGrad.addColorStop(0, "#ffffff");
   flameGrad.addColorStop(0.5, "#ffea00");
@@ -698,7 +664,6 @@ function waitTick() {
         beep(remain <= 3 ? 1100 : 800);
       }
     }
-
   } else {
     const h = Math.floor(remain / 3600);
     const m = Math.floor((remain % 3600) / 60);
@@ -715,10 +680,11 @@ function waitTick() {
 function loop() {
   requestAnimationFrame(loop);
 
+  if (document.hidden) return;
+
   t++;
 
   ctx.globalCompositeOperation = "source-over";
-
   ctx.fillStyle = "rgba(5,5,25,0.22)";
   ctx.fillRect(0, 0, W, H);
 
@@ -847,30 +813,28 @@ function loop() {
 
   ctx.globalCompositeOperation = "source-over";
 
-  const dsz = Math.max(2.5, SIZE / 26);
-
-  const amp = st >= 12
-    ? Math.min(1, (st - 12) / 2) * SIZE / 9
-    : 0;
+  const dsz = Math.max(3, SIZE / 22);
 
   for (const d of dots) {
     if (!d.on) continue;
 
-    d.x += (d.tx - d.x) * 0.06;
-    d.y += (d.ty - d.y) * 0.06;
+    d.x += (d.tx - d.x) * 0.07;
+    d.y += (d.ty - d.y) * 0.07;
 
-    let ox = 0;
-    let oy = Math.sin(t * 0.05 + d.tx * 0.01) * 5;
+    let oy = 0;
 
-    if (amp) {
-      ox = Math.sin(t * 0.12 + d.tx * 0.04) * amp;
-      oy += Math.sin(t * 0.12 + d.tx * 0.03) * amp * 0.7;
+    // Text poora banne ke baad ek-ek line karke uchhalega
+    if (st >= 8 && d.lineIdx !== -1) {
+      const cycle = (st - 8) % (lineBounds.length * 0.9 + 1.5);
+      const lineActiveTime = cycle - (d.lineIdx * 0.9);
+      if (lineActiveTime > 0 && lineActiveTime < 0.8) {
+        oy = -Math.sin((lineActiveTime / 0.8) * Math.PI) * 28;
+      }
     }
 
-    ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t * 0.1 + d.ph);
-
+    ctx.globalAlpha = 0.85 + 0.15 * Math.sin(t * 0.06 + d.ph);
     ctx.fillStyle = d.c;
-    ctx.fillRect(d.x + ox, d.y + oy, dsz, dsz);
+    ctx.fillRect(d.x, d.y + oy, dsz, dsz);
   }
 
   ctx.globalAlpha = 1;
@@ -892,20 +856,6 @@ $("go").onclick = () => {
 
   if (Date.now() >= target) {
     startShow();
-  }
-};
-
-/* COPY CODE BUTTON */
-
-$("copy-btn").onclick = async () => {
-  try {
-    const code = document.documentElement.outerHTML;
-    await navigator.clipboard.writeText(code);
-    const btn = $("copy-btn");
-    btn.textContent = "✅ Copied!";
-    setTimeout(() => btn.textContent = "📋 Copy Code", 2500);
-  } catch (err) {
-    alert("Failed to copy code");
   }
 };
 
@@ -968,6 +918,7 @@ document.addEventListener("visibilitychange", () => {
     stopMusic();
   } else if (document.visibilityState === "visible") {
     if (AC && AC.state === "suspended") AC.resume();
+    if (musicStarted && !musicOn) startMusic();
     if (mode !== "idle") {
       keepAwake();
     }
@@ -976,7 +927,6 @@ document.addEventListener("visibilitychange", () => {
 
 addEventListener("resize", () => {
   resize();
-
   if (mode === "show") {
     buildDots();
   }

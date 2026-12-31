@@ -1,0 +1,907 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050519">
+<title>Happy New Year 2027 🎆</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #050519;
+  font-family: "Noto Sans Devanagari", system-ui, sans-serif;
+  color: white;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#timer {
+  position: fixed;
+  top: 16px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #ffd700;
+  font-size: clamp(14px, 4vw, 25px);
+  z-index: 2;
+}
+
+#big {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: min(55vw, 50vh);
+  font-weight: 900;
+  color: white;
+  z-index: 2;
+  pointer-events: none;
+  text-shadow: 0 0 30px #ff69b4, 0 0 70px #ffd700;
+}
+
+@keyframes pop {
+  0% { transform: scale(.4); opacity: 0; }
+  30% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: .95; }
+}
+
+#msg {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 14vh;
+  text-align: center;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 2s;
+  padding: 0 18px;
+  pointer-events: none;
+  font-size: clamp(16px, 4.5vw, 27px);
+  line-height: 1.5;
+  text-shadow: 0 0 12px #000;
+}
+
+#msg small {
+  display: block;
+  margin-top: 12px;
+  color: #ffd700;
+  font-size: .75em;
+}
+
+#share {
+  position: fixed;
+  left: 50%;
+  bottom: 4vh;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: none;
+  padding: 13px 24px;
+  border: 0;
+  border-radius: 30px;
+  font-size: 17px;
+  font-family: inherit;
+  background: linear-gradient(90deg, #ffd700, #ff9a2e);
+  color: #222;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#start {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: radial-gradient(circle, #161644, #050519 75%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+}
+
+#start h1 {
+  font-size: clamp(25px, 7vw, 42px);
+  margin: 0 0 12px;
+  color: #ffd700;
+  text-shadow: 0 0 20px #ff69b4;
+}
+
+#start p {
+  font-size: clamp(15px, 4.2vw, 20px);
+  margin: 0 0 30px;
+  opacity: .9;
+  line-height: 1.5;
+}
+
+#go {
+  padding: 16px 38px;
+  font-size: 21px;
+  border: 0;
+  border-radius: 40px;
+  background: linear-gradient(90deg, #ff3b1f, #ff9a2e);
+  color: white;
+  font-weight: 800;
+  font-family: inherit;
+  box-shadow: 0 0 25px #ff692e66;
+}
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+</style>
+</head>
+
+<body>
+
+<canvas id="c"></canvas>
+
+<div id="timer"></div>
+<div id="big"></div>
+<div id="msg"></div>
+
+<button id="share">🎁 Wish Someone Else</button>
+
+<div id="start">
+  <h1 id="hello">A Special Gift For You 🎁</h1>
+  <p id="sub">
+    A beautiful New Year's surprise is waiting for you ✨
+  </p>
+  <button id="go">Let's Begin ❤️</button>
+</div>
+
+<script>
+"use strict";
+
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+
+const $ = id => document.getElementById(id);
+
+const qs = new URLSearchParams(location.search);
+
+const NAME = (qs.get("to") || "").trim().slice(0, 30);
+const FROM = (qs.get("from") || "").trim().slice(0, 30);
+const TEST = Math.max(0, Math.min(3600, parseInt(qs.get("t") || "0", 10) || 0));
+
+if (NAME) {
+  $("hello").textContent = "A Special Gift For " + NAME + " 🎁";
+}
+
+if (FROM) {
+  $("sub").textContent = FROM + " has sent you a New Year's surprise ❤️";
+}
+
+let W, H, SIZE, DPR;
+
+function resize() {
+  W = innerWidth;
+  H = innerHeight;
+
+  DPR = Math.min(devicePixelRatio || 1, 1.5);
+
+  cv.width = Math.round(W * DPR);
+  cv.height = Math.round(H * DPR);
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  SIZE = Math.min(W / 5.5, H / 7.5);
+}
+
+resize();
+
+const palette = [
+  "#ffd700",
+  "#ff69b4",
+  "#00dcff",
+  "#ffffff",
+  "#ff8c00",
+  "#7CFF6B"
+];
+
+const pick = () => palette[Math.floor(Math.random() * palette.length)];
+
+const G = 0.15;
+
+let target = new Date(2027, 0, 1, 0, 0, 0).getTime();
+
+let mode = "idle";
+let showStart = 0;
+let t = 0;
+let lastBig = -1;
+
+let dots = [];
+let rockets = [];
+let sparks = [];
+let lanterns = [];
+let stars = [];
+
+for (let i = 0; i < 90; i++) {
+  stars.push({
+    x: Math.random(),
+    y: Math.random(),
+    p: Math.random() * 6
+  });
+}
+
+/* AUDIO */
+
+let AC = null;
+let master = null;
+let musicGain = null;
+let noiseBuf = null;
+let musicOn = false;
+let nextT = 0;
+let stepN = 0;
+let musicInterval = null;
+
+function initAudio() {
+  try {
+    if (AC) {
+      if (AC.state === "suspended") AC.resume();
+      return;
+    }
+
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+
+    master = AC.createGain();
+    master.gain.value = 0.7;
+    master.connect(AC.destination);
+
+    musicGain = AC.createGain();
+    musicGain.gain.value = 0;
+    musicGain.connect(master);
+
+    noiseBuf = AC.createBuffer(
+      1,
+      AC.sampleRate,
+      AC.sampleRate
+    );
+
+    const d = noiseBuf.getChannelData(0);
+
+    for (let i = 0; i < d.length; i++) {
+      d[i] = Math.random() * 2 - 1;
+    }
+
+    AC.resume();
+
+  } catch (e) {
+    AC = null;
+  }
+}
+
+function boom(v = 1) {
+  if (!AC || !master) return;
+
+  const now = AC.currentTime;
+
+  const n = AC.createBufferSource();
+  n.buffer = noiseBuf;
+
+  const f = AC.createBiquadFilter();
+  f.type = "lowpass";
+
+  f.frequency.setValueAtTime(1000, now);
+  f.frequency.exponentialRampToValueAtTime(80, now + 0.5);
+
+  const g = AC.createGain();
+
+  g.gain.setValueAtTime(0.4 * v, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+
+  n.connect(f);
+  f.connect(g);
+  g.connect(master);
+
+  n.start(now);
+  n.stop(now + 0.9);
+}
+
+function tone(freq, time, dur, type, vol, dest) {
+  if (!AC) return;
+
+  const o = AC.createOscillator();
+  const g = AC.createGain();
+
+  o.type = type;
+  o.frequency.value = freq;
+
+  g.gain.setValueAtTime(0.0001, time);
+  g.gain.exponentialRampToValueAtTime(vol, time + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+  o.connect(g);
+  g.connect(dest || musicGain);
+
+  o.start(time);
+  o.stop(time + dur + 0.05);
+}
+
+function beep(f) {
+  if (AC) {
+    tone(f, AC.currentTime, 0.12, "square", 0.12, master);
+  }
+}
+
+const prog = [
+  [261.63, 329.63, 392],
+  [196, 246.94, 293.66],
+  [220, 261.63, 329.63],
+  [174.61, 220, 261.63]
+];
+
+const pat = [0, 1, 2, 1, 0, 1, 2, 2];
+
+function playStep(n, time) {
+  const chord = prog[Math.floor(n / 8) % 4];
+  const s = n % 8;
+
+  tone(chord[pat[s]] * 2, time, 0.18, "triangle", 0.15);
+
+  if (s % 4 === 0) {
+    tone(chord[0] / 2, time, 0.6, "sine", 0.2);
+  }
+
+  if (s === 0) {
+    tone(chord[2] * 4, time, 0.4, "sine", 0.08);
+  }
+}
+
+function startMusic() {
+  if (!AC || musicOn) return;
+
+  musicOn = true;
+  nextT = AC.currentTime + 0.1;
+
+  musicGain.gain.linearRampToValueAtTime(
+    0.5,
+    AC.currentTime + 3
+  );
+
+  musicInterval = setInterval(() => {
+    if (!AC || AC.state !== "running") return;
+
+    while (nextT < AC.currentTime + 0.3) {
+      playStep(stepN, nextT);
+      nextT += 0.2;
+      stepN++;
+    }
+  }, 100);
+}
+
+/* TEXT PARTICLES */
+
+function buildDots() {
+  const off = document.createElement("canvas");
+
+  off.width = W;
+  off.height = H;
+
+  const o = off.getContext("2d");
+
+  o.fillStyle = "#fff";
+  o.textAlign = "center";
+  o.textBaseline = "middle";
+
+  const lines = [
+    ["HAPPY", 1],
+    ["NEW YEAR", 1],
+    ["2027", 1.2]
+  ];
+
+  if (NAME) {
+    lines.push([NAME, 0.75]);
+  }
+
+  const sizes = lines.map(([txt, k]) => {
+    let s = SIZE * k;
+
+    o.font = "bold " + s + "px sans-serif";
+
+    while (o.measureText(txt).width > W * 0.92 && s > 10) {
+      s -= 2;
+      o.font = "bold " + s + "px sans-serif";
+    }
+
+    return s;
+  });
+
+  const total = sizes.reduce((a, s) => a + s * 1.15, 0);
+
+  let y = H * 0.42 - total / 2;
+
+  lines.forEach(([txt], i) => {
+    const s = sizes[i];
+
+    o.font = "bold " + s + "px sans-serif";
+    o.fillText(txt, W / 2, y + s * 0.575);
+
+    y += s * 1.15;
+  });
+
+  const data = o.getImageData(0, 0, W, H).data;
+
+  const step = Math.max(4, Math.round(SIZE / 16));
+
+  dots = [];
+
+  for (let yy = 0; yy < H; yy += step) {
+    for (let x = 0; x < W; x += step) {
+      if (data[(yy * W + x) * 4 + 3] > 128) {
+        dots.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          tx: x,
+          ty: yy,
+          c: pick(),
+          delay: Math.random() * 1.8,
+          ph: Math.random() * 6,
+          on: false
+        });
+      }
+    }
+  }
+}
+
+/* FIREWORKS */
+
+function launch(where = "free") {
+  let tx, ty;
+
+  if (where === "text") {
+    tx = W / 2 + (Math.random() - 0.5) * W * 0.7;
+    ty = H * 0.42 + (Math.random() - 0.5) * H * 0.3;
+  } else {
+    tx = W * 0.1 + Math.random() * W * 0.8;
+    ty = H * (0.15 + Math.random() * 0.4);
+  }
+
+  rockets.push({
+    x: tx,
+    y: H,
+    vy: -Math.sqrt(2 * G * (H - ty)),
+    c: pick(),
+    c2: pick()
+  });
+}
+
+function explode(x, y, c, c2) {
+  boom(0.7);
+
+  const n = 100;
+  const power = Math.max(4, SIZE / 12);
+  const type = Math.floor(Math.random() * 3);
+
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+
+    let s = power * (0.4 + Math.random() * 0.6);
+
+    if (type === 1) s = power;
+    if (type === 2) s = power * (i % 2 ? 1 : 0.55);
+
+    sparks.push({
+      x,
+      y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s,
+      life: 80 + Math.random() * 30,
+      max: 110,
+      c: i % 2 ? c : c2,
+      r: 2 + Math.random() * 2
+    });
+  }
+
+  for (let i = 0; i < 15; i++) {
+    sparks.push({
+      x,
+      y,
+      vx: (Math.random() - 0.5) * 3,
+      vy: (Math.random() - 0.5) * 3,
+      life: 25,
+      max: 25,
+      c: "#fff",
+      r: 3
+    });
+  }
+}
+
+/* LANTERNS */
+
+function spawnLantern() {
+  const s = Math.max(16, SIZE / 3.2);
+
+  lanterns.push({
+    x: Math.random() * W,
+    y: H + s * 2,
+    s,
+    vy: (0.5 + Math.random() * 0.8) * (H / 700),
+    p: Math.random() * 6
+  });
+}
+
+function drawLantern(l) {
+  const w = l.s;
+  const h = l.s * 1.3;
+
+  const x = l.x + Math.sin(t * 0.02 + l.p) * 14;
+  const y = l.y;
+
+  const gl = ctx.createRadialGradient(x, y, 0, x, y, w * 2.2);
+
+  gl.addColorStop(0, "rgba(255,140,40,0.4)");
+  gl.addColorStop(1, "rgba(255,140,40,0)");
+
+  ctx.fillStyle = gl;
+  ctx.fillRect(x - w * 2.2, y - w * 2.2, w * 4.4, w * 4.4);
+
+  const bg = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+
+  bg.addColorStop(0, "#ff3b1f");
+  bg.addColorStop(1, "#ffb347");
+
+  ctx.fillStyle = bg;
+
+  ctx.beginPath();
+  ctx.ellipse(x, y, w / 2, h / 2, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/* CELEBRATION */
+
+let musicStarted = false;
+let msgShown = false;
+let shareShown = false;
+
+function startShow() {
+  if (mode === "show") return;
+
+  mode = "show";
+  showStart = performance.now();
+
+  $("timer").style.display = "none";
+  $("big").style.display = "none";
+
+  buildDots();
+  boom(1);
+}
+
+function showMessage() {
+  const m = $("msg");
+
+  m.textContent =
+    "May 2027 bring you endless happiness, " +
+    "success, love and beautiful memories. " +
+    "May all your dreams come true! ❤️";
+
+  const small = document.createElement("small");
+
+  small.textContent = FROM
+    ? "With love and best wishes — " + FROM
+    : "Wishing you a wonderful New Year! ✨";
+
+  m.appendChild(small);
+  m.style.opacity = 1;
+}
+
+function pad(n) {
+  return String(n).padStart(2, "0");
+}
+
+function waitTick() {
+  if (mode !== "wait") return;
+
+  const ms = target - Date.now();
+  const remain = Math.ceil(ms / 1000);
+
+  if (remain <= 0) {
+    startShow();
+    return;
+  }
+
+  if (remain <= 15) {
+    $("timer").style.display = "none";
+
+    const b = $("big");
+    b.style.display = "flex";
+
+    if (remain !== lastBig) {
+      lastBig = remain;
+      b.textContent = remain;
+
+      b.style.animation = "none";
+      void b.offsetWidth;
+      b.style.animation = "pop .9s";
+
+      if (remain <= 10) {
+        beep(remain <= 3 ? 1100 : 800);
+      }
+    }
+
+    if (remain <= 10 && t % 40 === 0) {
+      launch("free");
+    }
+
+  } else {
+    const h = Math.floor(remain / 3600);
+    const m = Math.floor((remain % 3600) / 60);
+    const s = remain % 60;
+
+    $("timer").textContent =
+      "New Year Countdown ✨ " +
+      pad(h) + ":" + pad(m) + ":" + pad(s);
+  }
+}
+
+/* ANIMATION LOOP */
+
+function loop() {
+  requestAnimationFrame(loop);
+
+  t++;
+
+  ctx.globalCompositeOperation = "source-over";
+
+  ctx.fillStyle = "rgba(5,5,25,0.22)";
+  ctx.fillRect(0, 0, W, H);
+
+  for (const s of stars) {
+    ctx.globalAlpha = 0.3 + 0.3 * Math.sin(t * 0.05 + s.p);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(s.x * W, s.y * H, 1.5, 1.5);
+  }
+
+  ctx.globalAlpha = 1;
+
+  let st = 0;
+
+  if (mode === "wait") {
+    waitTick();
+  }
+
+  if (mode === "show") {
+    st = (performance.now() - showStart) / 1000;
+
+    if (st < 5) {
+      if (t % 12 === 0) {
+        launch();
+        launch();
+      }
+    } else if (t % 22 === 0) {
+      launch(st < 12 ? "text" : "free");
+    }
+
+    if (st > 5 && t % 90 === 0) {
+      launch("text");
+      launch();
+    }
+
+    if (st >= 4.5 && !musicStarted) {
+      musicStarted = true;
+      startMusic();
+    }
+
+    if (st >= 5) {
+      for (const d of dots) {
+        if (!d.on && st - 5 >= d.delay) {
+          d.on = true;
+        }
+      }
+    }
+
+    if (st >= 10 && t % 50 === 0) {
+      spawnLantern();
+    }
+
+    if (st >= 16 && !msgShown) {
+      msgShown = true;
+      showMessage();
+    }
+
+    if (st >= 18 && !shareShown) {
+      shareShown = true;
+      $("share").style.display = "block";
+    }
+  }
+
+  ctx.globalCompositeOperation = "lighter";
+
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const r = rockets[i];
+
+    r.y += r.vy;
+    r.vy += G;
+
+    sparks.push({
+      x: r.x,
+      y: r.y,
+      vx: (Math.random() - 0.5) * 0.6,
+      vy: 1,
+      life: 14,
+      max: 14,
+      c: "#ffd27a",
+      r: 2
+    });
+
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(r.x - 1.5, r.y - 1.5, 3, 3);
+
+    if (r.vy >= -0.4) {
+      explode(r.x, r.y, r.c, r.c2);
+      rockets.splice(i, 1);
+    }
+  }
+
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+
+    s.x += s.vx;
+    s.y += s.vy;
+
+    s.vx *= 0.975;
+    s.vy = s.vy * 0.975 + 0.04;
+
+    s.life--;
+
+    ctx.globalAlpha = Math.max(0, s.life / s.max);
+
+    ctx.fillStyle = s.c;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (s.life <= 0) {
+      sparks.splice(i, 1);
+    }
+  }
+
+  ctx.globalAlpha = 1;
+
+  for (let i = lanterns.length - 1; i >= 0; i--) {
+    const l = lanterns[i];
+
+    l.y -= l.vy;
+    drawLantern(l);
+
+    if (l.y < -l.s * 3) {
+      lanterns.splice(i, 1);
+    }
+  }
+
+  ctx.globalCompositeOperation = "source-over";
+
+  const dsz = Math.max(2.5, SIZE / 26);
+
+  const amp = st >= 12
+    ? Math.min(1, (st - 12) / 2) * SIZE / 9
+    : 0;
+
+  for (const d of dots) {
+    if (!d.on) continue;
+
+    d.x += (d.tx - d.x) * 0.06;
+    d.y += (d.ty - d.y) * 0.06;
+
+    let ox = 0;
+    let oy = Math.sin(t * 0.05 + d.tx * 0.01) * 5;
+
+    if (amp) {
+      ox = Math.sin(t * 0.12 + d.ty * 0.04) * amp;
+      oy += Math.sin(t * 0.12 + d.tx * 0.03) * amp * 0.7;
+    }
+
+    ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t * 0.1 + d.ph);
+
+    ctx.fillStyle = d.c;
+    ctx.fillRect(d.x + ox, d.y + oy, dsz, dsz);
+  }
+
+  ctx.globalAlpha = 1;
+}
+
+/* START BUTTON */
+
+$("go").onclick = () => {
+  $("start").style.display = "none";
+
+  initAudio();
+
+  if (TEST > 0) {
+    target = Date.now() + TEST * 1000;
+  }
+
+  mode = "wait";
+
+  // Already past New Year? Start celebration.
+  if (Date.now() >= target) {
+    startShow();
+  }
+};
+
+/* SHARE BUTTON */
+
+$("share").onclick = async () => {
+  const f = prompt("Write the name of the person you want to wish:");
+
+  if (!f || !f.trim()) return;
+
+  const recipient = f.trim().slice(0, 30);
+
+  let url = location.origin + location.pathname +
+    "?to=" + encodeURIComponent(recipient);
+
+  if (NAME) {
+    url += "&from=" + encodeURIComponent(NAME);
+  }
+
+  const text =
+    "Happy New Year 2027, " + recipient + "! 🎆❤️\n\n" +
+    "I have a special New Year's surprise for you!\n\n" +
+    "Open this link and enjoy your celebration:\n" + url;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: "Happy New Year 2027",
+        text: text
+      });
+    } catch (e) {
+      // User cancelled or sharing was unavailable.
+    }
+  } else {
+    window.open(
+      "https://wa.me/?text=" + encodeURIComponent(text),
+      "_blank"
+    );
+  }
+};
+
+/* RESIZE & WAKE LOCK */
+
+let wl = null;
+
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator) {
+      wl = await navigator.wakeLock.request("screen");
+    }
+  } catch (e) {}
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && mode !== "idle") {
+    keepAwake();
+  }
+});
+
+addEventListener("resize", () => {
+  resize();
+
+  if (mode === "show") {
+    buildDots();
+  }
+});
+
+loop();
+
+</script>
+
+</body>
+</html>

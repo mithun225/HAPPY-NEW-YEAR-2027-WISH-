@@ -28,6 +28,28 @@ canvas {
   height: 100%;
 }
 
+#copy-btn {
+  position: fixed;
+  top: 15px;
+  right: 15px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 20px;
+  color: white;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(5px);
+  transition: background 0.2s;
+}
+
+#copy-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
 #timer {
   position: fixed;
   top: 16px;
@@ -147,6 +169,8 @@ button {
 </head>
 
 <body>
+
+<button id="copy-btn">📋 Copy Code</button>
 
 <canvas id="c"></canvas>
 
@@ -323,10 +347,10 @@ function tone(freq, time, dur, type, vol, dest) {
 
   g.gain.setValueAtTime(0.0001, time);
   g.gain.exponentialRampToValueAtTime(vol, time + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
 
   o.connect(g);
-  g.connect(dest || musicGain);
+  o.connect(dest || musicGain);
 
   o.start(time);
   o.stop(time + dur + 0.05);
@@ -382,6 +406,17 @@ function startMusic() {
       stepN++;
     }
   }, 100);
+}
+
+function stopMusic() {
+  musicOn = false;
+  if (musicInterval) {
+    clearInterval(musicInterval);
+    musicInterval = null;
+  }
+  if (AC && AC.state === "running") {
+    AC.suspend();
+  }
 }
 
 /* TEXT PARTICLES */
@@ -828,7 +863,7 @@ function loop() {
     let oy = Math.sin(t * 0.05 + d.tx * 0.01) * 5;
 
     if (amp) {
-      ox = Math.sin(t * 0.12 + d.ty * 0.04) * amp;
+      ox = Math.sin(t * 0.12 + d.tx * 0.04) * amp;
       oy += Math.sin(t * 0.12 + d.tx * 0.03) * amp * 0.7;
     }
 
@@ -857,6 +892,20 @@ $("go").onclick = () => {
 
   if (Date.now() >= target) {
     startShow();
+  }
+};
+
+/* COPY CODE BUTTON */
+
+$("copy-btn").onclick = async () => {
+  try {
+    const code = document.documentElement.outerHTML;
+    await navigator.clipboard.writeText(code);
+    const btn = $("copy-btn");
+    btn.textContent = "✅ Copied!";
+    setTimeout(() => btn.textContent = "📋 Copy Code", 2500);
+  } catch (err) {
+    alert("Failed to copy code");
   }
 };
 
@@ -915,8 +964,13 @@ async function keepAwake() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && mode !== "idle") {
-    keepAwake();
+  if (document.visibilityState === "hidden") {
+    stopMusic();
+  } else if (document.visibilityState === "visible") {
+    if (AC && AC.state === "suspended") AC.resume();
+    if (mode !== "idle") {
+      keepAwake();
+    }
   }
 });
 
